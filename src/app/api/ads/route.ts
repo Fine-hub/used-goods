@@ -1,4 +1,4 @@
-import { createAd, listAds, serveAds } from "@/advertising/service";
+import { type AdInput, createAd, listAds, serveAds } from "@/advertising/service";
 import { fail, ok, readActor, readJson } from "@/lib/api";
 
 export async function GET(request: Request) {
@@ -21,7 +21,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const body = await readJson(request);
+    const body = await readJson<AdInput>(request);
     return ok({ ad: await createAd(await readActor(), body) }, 201);
   } catch (error) {
     return fail(error);

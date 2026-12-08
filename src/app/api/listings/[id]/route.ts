@@ -1,4 +1,5 @@
 import { getListingForViewer, updateListing } from "@/listing/service";
+import type { ListingInput } from "@/listing/validate";
 import { fail, ok, readActor, readJson } from "@/lib/api";
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
@@ -15,7 +16,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   try {
     const { id } = await context.params;
     const actor = await readActor();
-    const body = await readJson(request);
+    const body = await readJson<ListingInput>(request);
     return ok({ listing: await updateListing(actor, id, body) });
   } catch (error) {
     return fail(error);

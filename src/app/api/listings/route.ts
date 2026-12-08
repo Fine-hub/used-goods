@@ -1,4 +1,5 @@
 import { createListing, publicFeed } from "@/listing/service";
+import type { ListingInput } from "@/listing/validate";
 import { fail, clientIp, ok, readActor, readJson } from "@/lib/api";
 import { assertRateLimit } from "@/security/rate-limit";
 
@@ -25,7 +26,7 @@ export async function POST(request: Request) {
   try {
     const actor = await readActor();
     assertRateLimit("listing.create", { ip: clientIp(request), userId: actor?.id });
-    const body = await readJson(request);
+    const body = await readJson<ListingInput>(request);
     return ok({ listing: await createListing(actor, body) }, 201);
   } catch (error) {
     return fail(error);

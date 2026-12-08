@@ -9,8 +9,8 @@ export type ListingInput = {
   condition?: string;
   communityId?: string;
   offersDelivery?: boolean;
-  sellerPhone?: string;
-  roomNumber?: string;
+  sellerPhone?: string | null;
+  roomNumber?: string | null;
   photoUrls?: string[];
   category?: string;
   recyclable?: boolean;

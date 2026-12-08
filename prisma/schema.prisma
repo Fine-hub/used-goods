@@ -2,11 +2,9 @@ generator client {
   provider = "prisma-client-js"
 }
 
-// Local/test uses SQLite via DATABASE_URL=file:./dev.db.
-// For public deploy, change provider to postgresql and point DATABASE_URL at Postgres
-// (see docker-compose.yml and .env.example).
+// PostgreSQL for Vercel / public deploy (Neon, Supabase, Vercel Postgres, or local docker compose).
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 

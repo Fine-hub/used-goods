@@ -132,44 +132,44 @@ export async function logoutToken(token: string | undefined | null): Promise<voi
 }
 
 export async function setUserRoles(admin: Actor | null, userId: string, roles: RoleId[]): Promise<PublicUser> {
-  requireRole(admin, "platform_admin");
+  const actor = requireRole(admin, "platform_admin");
   const unique = [...new Set(roles.filter(isRole))];
   const db = getPrisma();
   await db.userRole.deleteMany({ where: { userId } });
   await db.userRole.createMany({ data: unique.map((roleId) => ({ userId, roleId })) });
-  await writeAudit({ actorId: admin.id, action: "role.change", targetType: "user", targetId: userId });
+  await writeAudit({ actorId: actor.id, action: "role.change", targetType: "user", targetId: userId });
   return toPublicUser(userId);
 }
 
 export async function bindPropertyCommunities(admin: Actor | null, userId: string, communityIds: string[]): Promise<PublicUser> {
-  requireRole(admin, "platform_admin");
+  const actor = requireRole(admin, "platform_admin");
   const db = getPrisma();
   await db.propertyCommunity.deleteMany({ where: { userId } });
   await db.propertyCommunity.createMany({
     data: communityIds.map((communityId) => ({ userId, communityId })),
   });
-  await writeAudit({ actorId: admin.id, action: "role.change", targetType: "property_scope", targetId: userId });
+  await writeAudit({ actorId: actor.id, action: "role.change", targetType: "property_scope", targetId: userId });
   return toPublicUser(userId);
 }
 
 export async function bindAgentCommunities(admin: Actor | null, userId: string, communityIds: string[]): Promise<PublicUser> {
-  requireRole(admin, "platform_admin");
+  const actor = requireRole(admin, "platform_admin");
   const db = getPrisma();
   await db.agentCommunity.deleteMany({ where: { userId } });
   await db.agentCommunity.createMany({
     data: communityIds.map((communityId) => ({ userId, communityId })),
   });
-  await writeAudit({ actorId: admin.id, action: "role.change", targetType: "agent_scope", targetId: userId });
+  await writeAudit({ actorId: actor.id, action: "role.change", targetType: "agent_scope", targetId: userId });
   return toPublicUser(userId);
 }
 
 export async function bindRecyclerCities(admin: Actor | null, userId: string, cityIds: string[]): Promise<PublicUser> {
-  requireRole(admin, "platform_admin");
+  const actor = requireRole(admin, "platform_admin");
   const db = getPrisma();
   await db.recyclerCity.deleteMany({ where: { userId } });
   await db.recyclerCity.createMany({
     data: cityIds.map((cityId) => ({ userId, cityId })),
   });
-  await writeAudit({ actorId: admin.id, action: "role.change", targetType: "recycler_scope", targetId: userId });
+  await writeAudit({ actorId: actor.id, action: "role.change", targetType: "recycler_scope", targetId: userId });
   return toPublicUser(userId);
 }
