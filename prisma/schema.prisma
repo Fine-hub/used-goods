@@ -1,0 +1,338 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Local/test uses SQLite via DATABASE_URL=file:./dev.db.
+// For public deploy, change provider to postgresql and point DATABASE_URL at Postgres
+// (see docker-compose.yml and .env.example).
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  phone           String?
+  promoBalanceFen Int      @default(0)
+  createdAt       DateTime @default(now())
+
+  roles               UserRole[]
+  sessions            Session[]
+  propertyCommunities PropertyCommunity[]
+  listings            Listing[]           @relation("SellerListings")
+  agentListings       Listing[]           @relation("AgentListings")
+  orders              Order[]             @relation("BuyerOrders")
+  assignedJobs        DeliveryJob[]       @relation("CourierJobs")
+  agentCommunities    AgentCommunity[]
+  recyclerCities      RecyclerCity[]
+  recycleQuoted       RecycleTicket[]     @relation("RecyclerTickets")
+  recycleCollecting   RecycleTicket[]     @relation("CollectorTickets")
+  recycleRequested    RecycleTicket[]     @relation("RecycleRequester")
+  notifications       Notification[]
+  complaints          Complaint[]         @relation("ComplaintAuthor")
+  uploadDays          UploadQuota[]
+  favorites           Favorite[]
+  reviews             Review[]
+  ledger              LedgerEntry[]
+  offers              Offer[]             @relation("BuyerOffers")
+}
+
+model Role {
+  id    String     @id
+  users UserRole[]
+}
+
+model UserRole {
+  userId String
+  roleId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model City {
+  id           String      @id @default(cuid())
+  name         String      @unique
+  communities  Community[]
+  listings       Listing[]
+  ads            Ad[]
+  recyclerCities RecyclerCity[]
+  recycleTickets RecycleTicket[]
+}
+
+model Community {
+  id                  String               @id @default(cuid())
+  name                String
+  cityId              String
+  awaitingProperty    Boolean              @default(false)
+  city                City                 @relation(fields: [cityId], references: [id])
+  listings            Listing[]
+  propertyUsers       PropertyCommunity[]
+  pickupJobs          DeliveryJob[]        @relation("PickupCommunity")
+  dropoffJobs         DeliveryJob[]        @relation("DropoffCommunity")
+  complaints          Complaint[]
+  ads                 Ad[]
+  ledger              LedgerEntry[]
+  agentUsers          AgentCommunity[]
+  recycleTickets      RecycleTicket[]
+
+  @@unique([cityId, name])
+}
+
+model PropertyCommunity {
+  userId      String
+  communityId String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+
+  @@id([userId, communityId])
+}
+
+model AgentCommunity {
+  userId      String
+  communityId String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+
+  @@id([userId, communityId])
+}
+
+model RecyclerCity {
+  userId String
+  cityId String
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  city   City @relation(fields: [cityId], references: [id], onDelete: Cascade)
+
+  @@id([userId, cityId])
+}
+
+model Listing {
+  id            String   @id @default(cuid())
+  sellerId      String
+  cityId        String
+  communityId   String
+  title         String
+  description   String
+  priceFen      Int
+  condition     String
+  offersDelivery Boolean @default(false)
+  sellerPhone   String?
+  roomNumber    String?
+  status        String
+  rejectReason  String?
+  category      String   @default("other")
+  featuredUntil DateTime?
+  agentId       String?
+  recyclable    Boolean  @default(true)
+  quality       String   @default("normal")
+  lengthCm      Int?
+  widthCm       Int?
+  heightCm      Int?
+  floor         Int?
+  hasElevator   Boolean  @default(false)
+  originalPriceFen Int?
+  negotiable    Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  seller     User       @relation("SellerListings", fields: [sellerId], references: [id])
+  agent      User?      @relation("AgentListings", fields: [agentId], references: [id])
+  city       City       @relation(fields: [cityId], references: [id])
+  community  Community  @relation(fields: [communityId], references: [id])
+  photos     ListingPhoto[]
+  orders     Order[]
+  complaints Complaint[]
+  favorites  Favorite[]
+  offers     Offer[]
+  recycleTicket RecycleTicket?
+}
+
+model Offer {
+  id        String   @id @default(cuid())
+  listingId String
+  buyerId   String
+  amountFen Int
+  status    String
+  orderId   String?  @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  buyer   User    @relation("BuyerOffers", fields: [buyerId], references: [id], onDelete: Cascade)
+  order   Order?  @relation(fields: [orderId], references: [id])
+}
+
+model RecycleTicket {
+  id          String   @id @default(cuid())
+  listingId   String   @unique
+  requesterId String
+  communityId String
+  cityId      String
+  status      String
+  quoteFen    Int?
+  recyclerId  String?
+  collectorId String?
+  note        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  listing   Listing   @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  requester User      @relation("RecycleRequester", fields: [requesterId], references: [id])
+  community Community @relation(fields: [communityId], references: [id])
+  city      City      @relation(fields: [cityId], references: [id])
+  recycler  User?     @relation("RecyclerTickets", fields: [recyclerId], references: [id])
+  collector User?     @relation("CollectorTickets", fields: [collectorId], references: [id])
+}
+
+model ListingPhoto {
+  id        String  @id @default(cuid())
+  listingId String
+  url       String
+  listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+}
+
+model Order {
+  id        String   @id @default(cuid())
+  listingId String
+  buyerId   String
+  kind      String
+  status    String
+  agreedPriceFen Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  listing     Listing       @relation(fields: [listingId], references: [id])
+  offer       Offer?
+  buyer       User          @relation("BuyerOrders", fields: [buyerId], references: [id])
+  deliveryJob DeliveryJob?
+  review      Review?
+  ledger      LedgerEntry[]
+}
+
+model DeliveryJob {
+  id                 String  @id @default(cuid())
+  orderId            String  @unique
+  pickupCommunityId  String
+  dropoffCommunityId String?
+  dropoffText        String
+  feeNote            String?
+  courierId          String?
+  status             String
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  order            Order     @relation(fields: [orderId], references: [id])
+  pickupCommunity  Community @relation("PickupCommunity", fields: [pickupCommunityId], references: [id])
+  dropoffCommunity Community? @relation("DropoffCommunity", fields: [dropoffCommunityId], references: [id])
+  courier          User?     @relation("CourierJobs", fields: [courierId], references: [id])
+}
+
+model Complaint {
+  id          String   @id @default(cuid())
+  authorId    String
+  communityId String
+  listingId   String?
+  orderId     String?
+  body        String
+  status      String
+  createdAt   DateTime @default(now())
+
+  author    User       @relation("ComplaintAuthor", fields: [authorId], references: [id])
+  community Community  @relation(fields: [communityId], references: [id])
+  listing   Listing?   @relation(fields: [listingId], references: [id])
+}
+
+model Ad {
+  id          String   @id @default(cuid())
+  placement   String
+  title       String
+  imageUrl    String
+  destUrl     String
+  startAt     DateTime
+  endAt       DateTime
+  cityId      String?
+  communityId String?
+  enabled     Boolean  @default(true)
+  impressions Int      @default(0)
+  clicks      Int      @default(0)
+
+  city      City?      @relation(fields: [cityId], references: [id])
+  community Community? @relation(fields: [communityId], references: [id])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String
+  body      String
+  href      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  targetType String
+  targetId   String
+  createdAt  DateTime @default(now())
+}
+
+model Favorite {
+  userId    String
+  listingId String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@id([userId, listingId])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  orderId   String   @unique
+  authorId  String
+  rating    Int
+  body      String
+  createdAt DateTime @default(now())
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+}
+
+model LedgerEntry {
+  id          String   @id @default(cuid())
+  kind        String
+  amountFen   Int
+  userId      String?
+  communityId String?
+  orderId     String?
+  listingId   String?
+  note        String?
+  createdAt   DateTime @default(now())
+  user        User?    @relation(fields: [userId], references: [id])
+  community   Community? @relation(fields: [communityId], references: [id])
+  order       Order?   @relation(fields: [orderId], references: [id])
+}
+
+model UploadQuota {
+  userId String
+  day    String
+  count  Int    @default(0)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+}
