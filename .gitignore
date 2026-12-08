@@ -11,3 +11,4 @@ public/uploads
 uploads
 dist
 coverage
+*.tsbuildinfo
